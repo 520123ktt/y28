@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c10">
+<title>跟注台 · 自动下注</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div id="auth" class="auth">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <h1>跟注台</h1>
+        <p class="sub">连上自己的账号，每期自动打注单</p>
+      </div>
+    </div>
+
+    <div class="tabs-line">
+      <button class="tl on" data-mode="login">登录</button>
+      <button class="tl" data-mode="reg">注册</button>
+    </div>
+
+    <label class="field">
+      <span>邮箱</span>
+      <input id="a-user" type="email" autocomplete="username" placeholder="you@mail.com">
+    </label>
+    <label class="field">
+      <span>密码</span>
+      <input id="a-pass" type="password" autocomplete="current-password" placeholder="至少 6 位">
+    </label>
+    <div id="a-err" class="err"></div>
+    <button id="a-go" class="btn primary wide">登录</button>
+    <p class="hint">第一次用先注册（密码至少 8 位），进去后连你自己的 TG 号。</p>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div id="app" class="app hide">
+  <header class="top">
+    <div class="who">
+      <div class="ava" id="ava">?</div>
+      <div class="who-txt">
+        <div class="who-name" id="who-name">—</div>
+        <div class="who-sub" id="who-sub">未连号</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="run-pill" class="pill">未启动</span>
+      <button class="ghost" id="btn-out">退出</button>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button class="nv on" data-tab="home">总览</button>
+    <button class="nv" data-tab="bets">注单</button>
+    <button class="nv" data-tab="groups">群</button>
+    <button class="nv" data-tab="logs">记录</button>
+  </nav>
+
+  <!-- 总览 -->
+  <section class="pane on" id="pane-home">
+    <div class="card round-card">
+      <div class="rc-left">
+        <div class="rc-label">下一期开奖倒计时</div>
+        <div class="rc-time" id="cd">--:--</div>
+        <div class="rc-meta"><span id="round-no">期号 —</span> · <span id="last-res">上期 —</span></div>
+      </div>
+      <div class="ring"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="19"/><circle id="ring-bar" class="bar" cx="22" cy="22" r="19"/></svg></div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <div>
+          <div class="t">自动下注</div>
+          <div class="d" id="sw-desc">关着，不会自动打</div>
+        </div>
+        <button id="sw" class="switch" aria-pressed="false"><i></i></button>
+      </div>
+      <div class="grid2 mt">
+        <label class="field">
+          <span>提前几秒下注</span>
+          <input id="c-lead" type="number" min="5" max="180" value="40">
+        </label>
+        <label class="field">
+          <span>节奏</span>
+          <select id="c-mode">
+            <option value="round">跟着每期（推荐）</option>
+            <option value="interval">固定间隔</option>
+          </select>
+        </label>
+      </div>
+      <label class="field hide" id="iv-wrap">
+        <span>每隔多少秒打一次</span>
+        <input id="c-interval" type="number" min="30" max="3600" value="210">
+      </label>
+      <button id="save-cfg" class="btn wide">保存设置</button>
+    </div>
+
+    <div class="card">
+      <div class="t">我的账号</div>
+      <div id="tg-box"></div>
+    </div>
+  </section>
+
+  <!-- 注单 -->
+  <section class="pane" id="pane-bets">
+    <div class="card">
+      <div class="t">每期打这些</div>
+      <p class="d">比如「大 100」就是玩法 大、金额 100。要原样打别的格式，就在「原样文本」里写，{金额} 会自动替换成金额。</p>
+      <div id="bet-rows"></div>
+      <button id="add-bet" class="btn ghost wide mt">+ 加一条</button>
+      <button id="save-bets" class="btn primary wide">保存注单</button>
+    </div>
+    <div class="card">
+      <div class="t">先验一下</div>
+      <p class="d">试打只检查格式和目标群，不会真发消息。立刻打会真的发出去一次。</p>
+      <div class="grid2">
+        <button id="btn-dry" class="btn ghost">试打（不发）</button>
+        <button id="btn-run" class="btn warn">立刻真打一次</button>
+      </div>
+      <div id="test-out" class="test-out"></div>
+    </div>
+  </section>
+
+  <!-- 群 -->
+  <section class="pane" id="pane-groups">
+    <div class="card">
+      <div class="t">打到哪些群</div>
+      <p class="d">一行一个：@groupname 或者 -1001234567890 这种群 ID。用哪个号下注，那个号必须先在群里。</p>
+      <textarea id="targets" rows="6" placeholder="@mygroup&#10;-1001234567890"></textarea>
+      <button id="save-targets" class="btn primary wide">保存</button>
+      <p class="d mt">私有邀请链接发不了，一定要用 @用户名 或群 ID。</p>
+    </div>
+  </section>
+
+  <!-- 记录 -->
+  <section class="pane" id="pane-logs">
+    <div class="card">
+      <div class="row between">
+        <div class="t">运行记录</div>
+        <button id="clear-logs" class="ghost small">清空</button>
+      </div>
+      <div id="logs" class="logs"></div>
+    </div>
+  </section>
+
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
